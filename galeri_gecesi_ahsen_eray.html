@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galeri Gecesi: Ahsen & Eray</title>
+  <style>
+    /* Sahne gradyanı ve arayüz için temel renk değişkenleri */
+    :root {
+      --bg-top: #1d233a;
+      --bg-mid: #303a5e;
+      --bg-bot: #4e4466;
+      --panel-bg: rgba(18, 21, 34, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text-main: #f6f4f9;
+      --text-muted: #c7c3d6;
+      --accent: #e8998d;
+      --accent-2: #8ab4f8;
+      --bar-bg: rgba(255, 255, 255, 0.15);
+      --btn-bg: rgba(255, 255, 255, 0.08);
+      --btn-hover: rgba(232, 153, 141, 0.24);
+      --btn-border: rgba(255, 255, 255, 0.2);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: #121522;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    /* Ana uygulama kapsayıcısı ve sahneye göre değişen gradyan */
+    .app {
+      width: 100%;
+      max-width: 980px;
+      min-height: min(710px, calc(100vh - 24px));
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      transition: background 0.8s ease;
+    }
+
+    /* Galeri ortamına derinlik katan yumuşak ışık katmanı */
+    .ambient-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 24%, rgba(255, 224, 178, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(138, 180, 248, 0.16), transparent 45%),
+        radial-gradient(circle at 50% 82%, rgba(232, 153, 141, 0.12), transparent 50%);
+      z-index: 0;
+    }
+
+    /* Üst HUD çubuğu */
+    .hud {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(14, 16, 26, 0.62);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .game-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+    }
+
+    .scene-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .affinity-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .affinity-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 112px;
+      height: 8px;
+      background: var(--bar-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #8ab4f8, #e8998d);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .affinity-value {
+      font-size: 0.82rem;
+      font-weight: 700;
+      min-width: 38px;
+      text-align: right;
+      color: #ffffff;
+    }
+
+    .btn-restart {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-main);
+      border: 1px solid var(--btn-border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .btn-restart:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-restart:active {
+      transform: translateY(0);
+    }
+
+    /* Karakter sahnesi ve konuşmacıya göre aktif vurgu */
+    .stage {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 18px 6% 0;
+      min-height: 295px;
+      overflow: hidden;
+    }
+
+    .character-slot {
+      width: 44%;
+      max-width: 300px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform-origin: bottom center;
+      transition: transform 0.38s ease, opacity 0.38s ease, filter 0.38s ease;
+      opacity: 0.62;
+      filter: brightness(0.72) saturate(0.84);
+      transform: scale(0.93) translateY(8px);
+      will-change: transform, opacity, filter;
+    }
+
+    .character-slot.active {
+      opacity: 1;
+      filter: brightness(1.06) saturate(1.06) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+      transform: scale(1.04) translateY(0);
+    }
+
+    .character-slot svg {
+      width: 100%;
+      height: auto;
+      max-height: 340px;
+      display: block;
+    }
+
+    /* Diyalog ve seçim alanı */
+    .dialogue-wrapper {
+      position: relative;
+      z-index: 3;
+      padding: 0 18px 18px;
+    }
+
+    .dialogue-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 18px 20px 16px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .speaker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .speaker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      letter-spacing: 0.3px;
+    }
+
+    .speaker-badge.ahsen {
+      background: rgba(179, 45, 59, 0.3);
+      border: 1px solid rgba(232, 153, 141, 0.52);
+      color: #ffe4df;
+    }
+
+    .speaker-badge.eray {
+      background: rgba(92, 128, 194, 0.3);
+      border: 1px solid rgba(138, 180, 248, 0.52);
+      color: #dce9ff;
+    }
+
+    .speaker-badge.narrator {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-muted);
+    }
+
+    .delta-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .delta-pill.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .delta-pill.pos {
+      background: rgba(74, 222, 128, 0.18);
+      color: #bbf7d0;
+      border: 1px solid rgba(74, 222, 128, 0.4);
+    }
+
+    .delta-pill.neg {
+      background: rgba(248, 113, 113, 0.18);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+
+    .dialogue-text {
+      font-size: 1rem;
+      line-height: 1.58;
+      color: var(--text-main);
+      min-height: 54px;
+    }
+
+    .ending-banner {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: #ffe4df;
+    }
+
+    .ending-banner.show {
+      display: block;
+    }
+
+    .actions-area {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 2px;
+    }
+
+    .choices-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--btn-border);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-size: 0.93rem;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      background: var(--btn-hover);
+      border-color: rgba(232, 153, 141, 0.65);
+      transform: translateX(3px);
+    }
+
+    .choice-btn:active {
+      transform: translateX(1px);
+    }
+
+    .continue-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .continue-btn {
+      padding: 10px 22px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #e8998d, #d87a80);
+      color: #1a1216;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 6px 18px rgba(232, 153, 141, 0.28);
+    }
+
+    .continue-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .continue-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Mobil ekran uyarlamaları */
+    @media (max-width: 680px) {
+      body {
+        padding: 6px;
+      }
+
+      .app {
+        min-height: calc(100vh - 12px);
+        border-radius: 16px;
+      }
+
+      .hud {
+        padding: 10px 14px;
+        gap: 8px;
+      }
+
+      .progress-track {
+        width: 82px;
+      }
+
+      .stage {
+        padding: 10px 2% 0;
+        min-height: 220px;
+      }
+
+      .character-slot {
+        width: 48%;
+      }
+
+      .character-slot svg {
+        max-height: 240px;
+      }
+
+      .dialogue-wrapper {
+        padding: 0 10px 10px;
+      }
+
+      .dialogue-box {
+        padding: 14px 14px 12px;
+      }
+
+      .dialogue-text {
+        font-size: 0.94rem;
+        min-height: 60px;
+      }
+
+      .choice-btn {
+        font-size: 0.88rem;
+        padding: 10px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="ambient-glow"></div>
+
+    <!-- Üst bilgi ve uyum göstergesi çubuğu -->
+    <header class="hud">
+      <div class="title-group">
+        <div class="game-title">Galeri Gecesi: Ahsen &amp; Eray</div>
+        <div class="scene-label" id="sceneLabel">Sahne: Sergi Girişi</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="affinity-box" aria-live="polite">
+          <span class="affinity-label">Uyum / Yakınlık</span>
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="50"
+            id="progressBar"
+          >
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <span class="affinity-value" id="affinityValue">50%</span>
+        </div>
+        <button type="button" class="btn-restart" id="restartBtn">Baştan Başla</button>
+      </div>
+    </header>
+
+    <!-- Karakter çizim sahnesi -->
+    <main class="stage" aria-label="Karakter Sahnesi">
+      <!-- Ahsen SVG: Uzun koyu kahverengi düz saç, ince yuvarlak gözlük, kırmızı-lacivert-beyaz polo yaka -->
+      <div class="character-slot" id="slotAhsen">
+        <svg viewBox="0 0 260 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ahsen karakter çizimi">
+          <!-- Arka düz uzun koyu kahverengi saç -->
+          <path d="M72 95 C66 150, 62 225, 68 308 L192 308 C198 225, 194 150, 188 95 C182 50, 158 32, 130 32 C102 32, 78 50, 72 95 Z" fill="#2c1d18"/>
+          <path d="M78 120 C74 180, 72 245, 76 308 L96 308 C92 240, 92 180, 94 125 Z" fill="#3b2720" opacity="0.58"/>
+          <path d="M166 125 C168 180, 168 240, 164 308 L184 308 C188 245, 186 180, 182 120 Z" fill="#3b2720" opacity="0.58"/>
+
+          <!-- Kırmızı-lacivert-beyaz detaylı polo yakalı üst -->
+          <path d="M56 340 L68 248 C72 228, 92 216, 114 212 L146 212 C168 216, 188 228, 192 248 L204 340 Z" fill="#1e2d4a"/>
+          <path d="M68 248 C72 228, 92 216, 114 212 L146 212 C168 216, 188 228, 192 248 L196 278 L64 278 Z" fill="#b32d3b"/>
+          <rect x="63" y="276" width="134" height="12" fill="#f6f4f0"/>
+          <rect x="62" y="290" width="136" height="4" fill="#b32d3b"/>
+          <path d="M56 340 L68 248 L86 254 L76 340 Z" fill="#192640"/>
+          <path d="M204 340 L192 248 L174 254 L184 340 Z" fill="#192640"/>
+
+          <!-- Boyun ve polo yaka -->
+          <rect x="115" y="182" width="30" height="36" rx="10" fill="#f2d2be"/>
+          <path d="M115 190 C123 198, 137 198, 145 190 L145 182 L115 182 Z" fill="#e2bda7" opacity="0.7"/>
+          <path d="M104 212 L130 238 L156 212 L146 204 L130 222 L114 204 Z" fill="#f6f4f0"/>
+          <path d="M104 212 L118 226 L112 232 L98 216 Z" fill="#1e2d4a"/>
+          <path d="M156 212 L142 226 L148 232 L162 216 Z" fill="#1e2d4a"/>
+          <rect x="126" y="232" width="8" height="34" rx="2" fill="#f6f4f0"/>
+          <circle cx="130" cy="242" r="2.2" fill="#1e2d4a"/>
+          <circle cx="130" cy="254" r="2.2" fill="#1e2d4a"/>
+
+          <!-- Yüz -->
+          <path d="M88 122 C88 86, 106 72, 130 72 C154 72, 172 86, 172 122 C172 160, 152 190, 130 190 C108 190, 88 160, 88 122 Z" fill="#f6dac8"/>
+          <ellipse cx="102" cy="146" rx="10" ry="5" fill="#e79e9b" opacity="0.4"/>
+          <ellipse cx="158" cy="146" rx="10" ry="5" fill="#e79e9b" opacity="0.4"/>
+
+          <!-- Ön düz saç ve yan tutamlar -->
+          <path d="M84 124 C84 74, 104 52, 130 52 C156 52, 176 74, 176 124 C172 108, 166 96, 158 88 C142 96, 118 96, 102 88 C94 96, 88 108, 84 124 Z" fill="#2c1d18"/>
+          <path d="M84 106 C82 146, 82 195, 86 245 L96 245 C92 195, 92 150, 96 112 Z" fill="#32211b"/>
+          <path d="M176 106 C178 146, 178 195, 174 245 L164 245 C168 195, 168 150, 164 112 Z" fill="#32211b"/>
+
+          <!-- Kaşlar ve gözler -->
+          <path d="M98 118 Q109 113 120 117" stroke="#2c1d18" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <path d="M140 117 Q151 113 162 118" stroke="#2c1d18" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <ellipse cx="110" cy="131" rx="5.5" ry="6.2" fill="#2a1e1a"/>
+          <ellipse cx="150" cy="131" rx="5.5" ry="6.2" fill="#2a1e1a"/>
+          <circle cx="111.8" cy="128.8" r="1.9" fill="#ffffff"/>
+          <circle cx="151.8" cy="128.8" r="1.9" fill="#ffffff"/>
+
+          <!-- İnce yuvarlak çerçeveli gözlük -->
+          <circle cx="110" cy="131" r="16" stroke="#b9935a" stroke-width="2.2" fill="rgba(255,255,255,0.08)"/>
+          <circle cx="150" cy="131" r="16" stroke="#b9935a" stroke-width="2.2" fill="rgba(255,255,255,0.08)"/>
+          <path d="M126 131 Q130 127 134 131" stroke="#b9935a" stroke-width="2.2" fill="none"/>
+          <line x1="88" y1="128" x2="94" y2="130" stroke="#b9935a" stroke-width="2"/>
+          <line x1="166" y1="130" x2="172" y2="128" stroke="#b9935a" stroke-width="2"/>
+
+          <!-- Burun ve sakin ifade -->
+          <path d="M130 138 Q128 147 132 149" stroke="#d5a890" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <path d="M119 162 Q130 170 141 162" stroke="#a65c5c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+
+      <!-- Eray SVG: Dalgalı/kabarık koyu kahverengi saç, çerçeveli gözlük, siyah gömlek, siyah kravat, siyah ceket -->
+      <div class="character-slot" id="slotEray">
+        <svg viewBox="0 0 260 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Eray karakter çizimi">
+          <!-- Dalgalı / kabarık koyu kahverengi saç arka katman -->
+          <path d="M74 114 C64 88, 72 56, 98 46 C108 32, 134 26, 152 38 C178 38, 194 64, 188 94 C194 108, 188 128, 180 134 L80 134 C74 128, 70 120, 74 114 Z" fill="#2b1e19"/>
+
+          <!-- Siyah ceket, siyah gömlek ve siyah kravat -->
+          <path d="M44 340 L58 242 C64 218, 88 206, 114 202 L146 202 C172 206, 196 218, 202 242 L216 340 Z" fill="#181a20"/>
+          <path d="M110 202 L130 282 L94 252 L100 204 Z" fill="#252832"/>
+          <path d="M150 202 L130 282 L166 252 L160 204 Z" fill="#252832"/>
+          <path d="M108 202 L130 286 L152 202 Z" fill="#101217"/>
+          <rect x="114" y="176" width="32" height="36" rx="10" fill="#e8c3ab"/>
+          <path d="M114 184 C122 192, 138 192, 146 184 L146 176 L114 176 Z" fill="#d4aa90" opacity="0.65"/>
+          <path d="M108 204 L130 226 L122 232 L104 212 Z" fill="#1d2028"/>
+          <path d="M152 204 L130 226 L138 232 L156 212 Z" fill="#1d2028"/>
+          <polygon points="124,218 136,218 133,230 127,230" fill="#090a0d"/>
+          <polygon points="127,230 133,230 139,302 130,318 121,302" fill="#0d0f14"/>
+          <line x1="128" y1="234" x2="132" y2="234" stroke="#3b414f" stroke-width="1.5"/>
+
+          <!-- Yüz -->
+          <path d="M86 118 C86 82, 105 68, 130 68 C155 68, 174 82, 174 118 C174 156, 154 186, 130 186 C106 186, 86 156, 86 118 Z" fill="#efd0ba"/>
+          <path d="M98 164 C108 178, 152 178, 162 164" stroke="#d8b29a" stroke-width="1.6" fill="none" opacity="0.5"/>
+
+          <!-- Dalgalı / kabarık koyu kahverengi ön saç -->
+          <path d="M78 106 C76 74, 96 50, 122 52 C136 44, 158 48, 170 64 C182 72, 184 92, 178 110 C172 98, 162 90, 150 92 C142 82, 128 82, 118 92 C104 86, 90 94, 78 106 Z" fill="#32221c"/>
+          <path d="M92 66 Q110 54 128 64" stroke="#473128" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.65"/>
+          <path d="M136 58 Q154 54 166 72" stroke="#473128" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.65"/>
+
+          <!-- Kaşlar ve gözler -->
+          <path d="M96 114 Q108 109 120 113" stroke="#2b1e19" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M140 113 Q152 109 164 114" stroke="#2b1e19" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <ellipse cx="109" cy="127" rx="5.2" ry="5.6" fill="#231915"/>
+          <ellipse cx="151" cy="127" rx="5.2" ry="5.6" fill="#231915"/>
+          <circle cx="110.8" cy="125" r="1.7" fill="#ffffff"/>
+          <circle cx="152.8" cy="125" r="1.7" fill="#ffffff"/>
+
+          <!-- Çerçeveli gözlük -->
+          <rect x="92" y="114" width="33" height="26" rx="7" stroke="#22252e" stroke-width="3" fill="rgba(255,255,255,0.06)"/>
+          <rect x="135" y="114" width="33" height="26" rx="7" stroke="#22252e" stroke-width="3" fill="rgba(255,255,255,0.06)"/>
+          <line x1="125" y1="124" x2="135" y2="124" stroke="#22252e" stroke-width="3"/>
+          <line x1="86" y1="122" x2="92" y2="122" stroke="#22252e" stroke-width="2.5"/>
+          <line x1="168" y1="122" x2="174" y2="122" stroke="#22252e" stroke-width="2.5"/>
+
+          <!-- Burun ve samimi tebessüm -->
+          <path d="M130 134 L128 145 Q130 147 133 145" stroke="#cfa289" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+          <path d="M118 159 Q130 166 143 158" stroke="#99584d" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+    </main>
+
+    <!-- Diyalog, seçim ve devam kontrolleri -->
+    <section class="dialogue-wrapper" aria-live="polite">
+      <div class="dialogue-box">
+        <div class="speaker-row">
+          <div class="speaker-badge narrator" id="speakerBadge">Anlatıcı</div>
+          <div class="delta-pill" id="deltaPill"></div>
+        </div>
+
+        <div class="dialogue-text" id="dialogueText"></div>
+        <div class="ending-banner" id="endingBanner"></div>
+
+        <div class="actions-area">
+          <div class="choices-list" id="choicesList"></div>
+          <div class="continue-row" id="continueRow">
+            <button type="button" class="continue-btn" id="continueBtn">Devam Et</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      // Her sahnenin benzersiz sceneId, arka plan gradyanı, konuşmacısı ve geçiş/seçim yapısı
+      const SCENES = {
+        intro_1: {
+          sceneId: "intro_1",
+          label: "Sahne 1: Sergi Girişi",
+          bg: ["#1d233a", "#303a5e", "#4e4466"],
+          speaker: "Anlatıcı",
+          speakerKey: "narrator",
+          text: "Sonbahar akşamında şehir galerisinin ışıkları yumuşakça yanıyor. Genç sanatçıların ilk karma sergisi açılmak üzere. Fuayede hafif bir piyano tınısı duyulurken, siyah gömleği, kravatı ve ceketiyle geceye eşlik eden Eray ile tabloları dikkatle inceleyen Ahsen aynı eserin önünde buluşur.",
+          nextScene: "intro_2"
+        },
+        intro_2: {
+          sceneId: "intro_2",
+          label: "Sahne 2: İlk Karşılaşma",
+          bg: ["#1d233a", "#303a5e", "#4e4466"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "İyi akşamlar. Bu tabloya epeydir bakıyorsun; fırça dokusu mu yoksa renk geçişleri mi seni daha çok durdurdu?",
+          choices: [
+            {
+              text: "Işığın gölgeyle kurduğu dengeyi sevdim, sanki sessiz bir hikâye anlatıyor.",
+              delta: 14,
+              nextScene: "resp_warm_1"
+            },
+            {
+              text: "Aslında sade kompozisyonu dikkatimi çekti, gözü yormuyor.",
+              delta: 6,
+              nextScene: "resp_neutral_1"
+            },
+            {
+              text: "Öylesine bakıyordum, sanat yorumlayacak kadar bilgim yok.",
+              delta: -12,
+              nextScene: "resp_shy_1"
+            }
+          ]
+        },
+        resp_warm_1: {
+          sceneId: "resp_warm_1",
+          label: "Sahne 3: Ortak Frekans",
+          bg: ["#232844", "#3b3f66", "#644d6b"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "Tam da sanatçının duymak isteyeceği bir yorum! Gözlüğünün arkasından bu kadar dikkatli baktığını görünce sormadan edemedim. Ben Eray, bu akşam etkinlik akışıyla ilgileniyorum.",
+          nextScene: "ahsen_scene_1"
+        },
+        resp_neutral_1: {
+          sceneId: "resp_neutral_1",
+          label: "Sahne 3: Sade Bakış",
+          bg: ["#1f263d", "#33415c", "#4d556e"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "Bazen en sade işler en çok şeyi söyler zaten. Ben Eray. İstersen serginin diğer köşelerinde de küçük notlar var, birlikte göz atabiliriz.",
+          nextScene: "ahsen_scene_1"
+        },
+        resp_shy_1: {
+          sceneId: "resp_shy_1",
+          label: "Sahne 3: Mesafeli Başlangıç",
+          bg: ["#192030", "#263246", "#394154"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "Sorun değil, herkes kendi hızında gezer. Ben Eray. Rahatça dolaşabilirsin; ben de birazdan sahne tarafına geçeceğim.",
+          nextScene: "ahsen_scene_1"
+        },
+        ahsen_scene_1: {
+          sceneId: "ahsen_scene_1",
+          label: "Sahne 4: Sahne Işıkları",
+          bg: ["#2a243d", "#473b61", "#6c526e"],
+          speaker: "Ahsen",
+          speakerKey: "ahsen",
+          text: "Memnun oldum Eray, ben de Ahsen. Az önce sahne tarafında ışık denemesi yapıldığını fark ettim. Açılış konuşmasından önce sıcak tonlar mı daha samimi durur, yoksa biraz daha soğuk ışık mı?",
+          choices: [
+            {
+              text: "Sıcak ışık ortama çok daha samimi bir hava katar, bence senin hissine güvenelim.",
+              delta: 14,
+              nextScene: "stage_warm"
+            },
+            {
+              text: "İkisinin dengeli bir ayarı hem tabloları hem sahneyi net gösterir.",
+              delta: 7,
+              nextScene: "stage_balanced"
+            },
+            {
+              text: "Pek fark etmez, nasılsa konuşma bitince herkes dağılır.",
+              delta: -10,
+              nextScene: "stage_cool"
+            }
+          ]
+        },
+        stage_warm: {
+          sceneId: "stage_warm",
+          label: "Sahne 5: Sıcak Işık",
+          bg: ["#3b2a36", "#5c3f4a", "#855956"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "Sıcak ışık fikri gerçekten hoşuma gitti. Açılışta ortamı daha yumuşak ve davetkâr kılar. Seninle aynı noktada buluşmak güzel.",
+          nextScene: "interlude_break"
+        },
+        stage_balanced: {
+          sceneId: "stage_balanced",
+          label: "Sahne 5: Dengeli Ayar",
+          bg: ["#282d47", "#3f4669", "#5c5978"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "Gayet mantıklı ve ölçülü bir tercih. Teknik ekibe de bu dengeyi rahatça aktarabilirim.",
+          nextScene: "interlude_break"
+        },
+        stage_cool: {
+          sceneId: "stage_cool",
+          label: "Sahne 5: Soğuk Ton",
+          bg: ["#1c2331", "#2c384a", "#414c5e"],
+          speaker: "Ahsen",
+          speakerKey: "ahsen",
+          text: "Haklı olabilirsin, belki detaylara fazla odaklanıyorum. Akışa bırakalım o zaman.",
+          nextScene: "interlude_break"
+        },
+        interlude_break: {
+          sceneId: "interlude_break",
+          label: "Sahne 6: Pencere Kenarı",
+          bg: ["#24263b", "#3a3556", "#664963"],
+          speaker: "Anlatıcı",
+          speakerKey: "narrator",
+          text: "Açılış konuşması alkışlarla tamamlanır. Misafirler galeri salonlarına yayılırken, serin akşam havasının sızdığı pencere kenarında ikili yeniden baş başa kalır.",
+          nextScene: "terrace_choice"
+        },
+        terrace_choice: {
+          sceneId: "terrace_choice",
+          label: "Sahne 7: Akşam Planı",
+          bg: ["#1f2438", "#353c5e", "#5b4e6e"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "Nihayet kısa bir nefes alabildik! İstersen iki sıcak içecek alıp pencere kenarında biraz dinlenelim. Etkinlik bittikten sonra ne yapmayı düşünüyorsun?",
+          choices: [
+            {
+              text: "Çok isterim; biraz daha kalıp beğendiğimiz çizimlerden konuşabiliriz.",
+              delta: 16,
+              nextScene: "pre_ending"
+            },
+            {
+              text: "Olur, kısa bir mola iyi gelir. Teşekkür ederim.",
+              delta: 7,
+              nextScene: "pre_ending"
+            },
+            {
+              text: "Teşekkürler ama yorgunum, birazdan eve geçsem daha iyi olur.",
+              delta: -12,
+              nextScene: "pre_ending"
+            }
+          ]
+        },
+        pre_ending: {
+          sceneId: "pre_ending",
+          label: "Sahne 8: Gecenin Kapanışı",
+          bg: ["#26233b", "#40385c", "#664c69"],
+          speaker: "Ahsen",
+          speakerKey: "ahsen",
+          text: "Bu akşam beklediğimden çok daha çabuk geçti. Işıklar, tablolar ve sohbet bir araya gelince garip bir şekilde huzurlu hissettirdi.",
+          resolveEnding: true
+        },
+        ending_romantic: {
+          sceneId: "ending_romantic",
+          label: "Final: Tatlı Bir Başlangıç",
+          bg: ["#3d2638", "#6e3e52", "#9e6263"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "Benim için de öyleydi Ahsen. Sadece sergiyi değil, seninle konuşmayı da uzun süre hatırlayacağım. Hafta sonu şehirdeki eskiz kafesine birlikte gidelim mi? Bu kez etkinlik koşturmacası olmadan, sadece keyifli bir sohbet için.",
+          isEnding: true,
+          endingTitle: "✨ Tatlı Bir Başlangıç",
+          endingDesc: "Uyumunuz yüksek! Aranızda sıcak ve flörtöz bir kıvılcım oluştu; yeni bir buluşmanın ilk adımı atıldı."
+        },
+        ending_friendship: {
+          sceneId: "ending_friendship",
+          label: "Final: Sıcak Bir Arkadaşlık",
+          bg: ["#213044", "#364f6b", "#5c6f84"],
+          speaker: "Eray",
+          speakerKey: "eray",
+          text: "İyi ki bu akşam buradaydın Ahsen. Sayende akşamın akışı çok daha keyifli geçti. Bir sonraki sergide haberleşelim, yine sohbete kaldığımız yerden devam ederiz!",
+          isEnding: true,
+          endingTitle: "☕ Sıcak Bir Arkadaşlık",
+          endingDesc: "Dengeli ve içten bir iletişim kurdunuz. Güzel bir sohbetle başlayan samimi bir arkadaşlık doğdu."
+        },
+        ending_shy: {
+          sceneId: "ending_shy",
+          label: "Final: Çekingen / Mesafeli Son",
+          bg: ["#1a202c", "#2d3748", "#434c5e"],
+          speaker: "Ahsen",
+          speakerKey: "ahsen",
+          text: "Her şey için teşekkürler Eray, emeğine sağlık. Ben yavaş yavaş çıkayım, iyi akşamlar.",
+          isEnding: true,
+          endingTitle: "🌙 Çekingen / Mesafeli Son",
+          endingDesc: "Bu akşam aranızda hafif bir mesafe ve çekingenlik kaldı. Belki başka bir sergide yeniden denk gelip farklı seçimler denersiniz."
+        }
+      };
+
+      const appEl = document.getElementById("app");
+      const sceneLabelEl = document.getElementById("sceneLabel");
+      const progressBarEl = document.getElementById("progressBar");
+      const progressFillEl = document.getElementById("progressFill");
+      const affinityValueEl = document.getElementById("affinityValue");
+      const restartBtn = document.getElementById("restartBtn");
+
+      const slotAhsen = document.getElementById("slotAhsen");
+      const slotEray = document.getElementById("slotEray");
+
+      const speakerBadgeEl = document.getElementById("speakerBadge");
+      const deltaPillEl = document.getElementById("deltaPill");
+      const dialogueTextEl = document.getElementById("dialogueText");
+      const endingBannerEl = document.getElementById("endingBanner");
+      const choicesListEl = document.getElementById("choicesList");
+      const continueRowEl = document.getElementById("continueRow");
+      const continueBtn = document.getElementById("continueBtn");
+
+      const INITIAL_AFFINITY = 50;
+      const INITIAL_SCENE_ID = "intro_1";
+
+      let state = {
+        currentSceneId: INITIAL_SCENE_ID,
+        affinity: INITIAL_AFFINITY
+      };
+
+      let deltaTimeoutId = null;
+
+      function clampAffinity(value) {
+        return Math.max(0, Math.min(100, value));
+      }
+
+      function updateAffinityDisplay() {
+        state.affinity = clampAffinity(state.affinity);
+        progressFillEl.style.width = `${state.affinity}%`;
+        affinityValueEl.textContent = `${state.affinity}%`;
+        progressBarEl.setAttribute("aria-valuenow", String(state.affinity));
+      }
+
+      function showDeltaBadge(delta) {
+        if (!delta || delta === 0) return;
+        clearTimeout(deltaTimeoutId);
+        deltaPillEl.textContent = delta > 0 ? `+${delta}% Uyum` : `${delta}% Uyum`;
+        deltaPillEl.className = `delta-pill show ${delta > 0 ? "pos" : "neg"}`;
+        deltaTimeoutId = setTimeout(() => {
+          deltaPillEl.classList.remove("show");
+        }, 2000);
+      }
+
+      function applyBackgroundGradient(colors) {
+        if (!Array.isArray(colors) || colors.length < 3) return;
+        appEl.style.setProperty("--bg-top", colors[0]);
+        appEl.style.setProperty("--bg-mid", colors[1]);
+        appEl.style.setProperty("--bg-bot", colors[2]);
+      }
+
+      function highlightSpeaker(speakerKey) {
+        slotAhsen.classList.toggle("active", speakerKey === "ahsen");
+        slotEray.classList.toggle("active", speakerKey === "eray");
+      }
+
+      // Uyum puanına göre üç farklı finalden birini seçer
+      function resolveEndingSceneId() {
+        if (state.affinity >= 72) return "ending_romantic";
+        if (state.affinity >= 45) return "ending_friendship";
+        return "ending_shy";
+      }
+
+      function renderScene(sceneId) {
+        const scene = SCENES[sceneId];
+        if (!scene) {
+          console.error("Geçersiz sceneId:", sceneId);
+          return;
+        }
+
+        state.currentSceneId = scene.sceneId;
+        sceneLabelEl.textContent = scene.label;
+        applyBackgroundGradient(scene.bg);
+        highlightSpeaker(scene.speakerKey);
+        updateAffinityDisplay();
+
+        speakerBadgeEl.textContent = scene.speaker;
+        speakerBadgeEl.className = `speaker-badge ${scene.speakerKey}`;
+        dialogueTextEl.textContent = scene.text;
+
+        choicesListEl.innerHTML = "";
+        endingBannerEl.classList.remove("show");
+        endingBannerEl.textContent = "";
+        continueBtn.onclick = null;
+
+        if (scene.isEnding) {
+          continueRowEl.style.display = "none";
+          endingBannerEl.textContent = `${scene.endingTitle} — ${scene.endingDesc}`;
+          endingBannerEl.classList.add("show");
+
+          const replayBtn = document.createElement("button");
+          replayBtn.type = "button";
+          replayBtn.className = "choice-btn";
+          replayBtn.textContent = "↻ Farklı seçimler denemek için baştan başla";
+          replayBtn.addEventListener("click", resetGame);
+          choicesListEl.appendChild(replayBtn);
+          return;
+        }
+
+        if (Array.isArray(scene.choices) && scene.choices.length > 0) {
+          continueRowEl.style.display = "none";
+          scene.choices.forEach((choice) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "choice-btn";
+            btn.textContent = choice.text;
+            btn.addEventListener("click", () => {
+              if (typeof choice.delta === "number") {
+                state.affinity = clampAffinity(state.affinity + choice.delta);
+                updateAffinityDisplay();
+                showDeltaBadge(choice.delta);
+              }
+              renderScene(choice.nextScene);
+            });
+            choicesListEl.appendChild(btn);
+          });
+        } else {
+          continueRowEl.style.display = "flex";
+          continueBtn.textContent = scene.resolveEnding ? "Sonucu Gör" : "Devam Et";
+          continueBtn.onclick = () => {
+            if (scene.resolveEnding) {
+              renderScene(resolveEndingSceneId());
+            } else if (scene.nextScene) {
+              renderScene(scene.nextScene);
+            }
+          };
+        }
+      }
+
+      function resetGame() {
+        clearTimeout(deltaTimeoutId);
+        deltaPillEl.className = "delta-pill";
+        deltaPillEl.textContent = "";
+        state.affinity = INITIAL_AFFINITY;
+        state.currentSceneId = INITIAL_SCENE_ID;
+        renderScene(INITIAL_SCENE_ID);
+      }
+
+      restartBtn.addEventListener("click", resetGame);
+      resetGame();
+    })();
+  </script>
+</body>
+</html>
